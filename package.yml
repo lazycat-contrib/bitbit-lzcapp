@@ -1,0 +1,18 @@
+package: community.lazycat.app.bitbit
+version: 0.1.0
+name: Bitbit
+description: Self-hosted file storage with quotas and expiring share links.
+min_os_version: 1.6.0
+author: ca-x
+license: AGPL-3.0-only
+homepage: https://github.com/ca-x/bitbit
+locales:
+  zh:
+    name: Bitbit
+    description: 自托管网盘，支持成员配额、限时限次分享和阅后即焚文本。标准版限本地、私网及微服家庭域名。
+  en:
+    name: Bitbit
+    description: Share files and notes. Custom public domains need a license.
+permissions:
+  required:
+    - net.internet

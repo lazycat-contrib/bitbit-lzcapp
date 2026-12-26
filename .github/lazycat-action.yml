@@ -1,0 +1,62 @@
+version: 1
+
+project:
+  root: .
+  build_config: lzc-build.yml
+  package_file: package.yml
+  output: dist/application.lpk
+  target_arch: amd64
+
+update:
+  strategy: publish
+  sync_homepage: true
+  sync_license: false
+  allow_downgrade: false
+  version_source:
+    type: image
+    image: bitbit
+
+build:
+  toolchains: []
+  run_buildscript: false
+
+release:
+  cleanup:
+    enabled: true
+    keep_latest: 1000
+  use_github_release_notes: true
+  github_repository: ca-x/bitbit
+  store_changelog_format: plain
+  changelog_template: '{{if .ReleaseNotes}}{{.ReleaseNotes}}{{else}}Bitbit {{.Version}}{{end}}'
+
+images:
+  - id: bitbit
+    target: service
+    service: bitbit
+    source: ghcr.io/ca-x/bitbit
+    channel: stable
+    sort: semver
+    tag_regex: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+    delivery:
+      mode: lazycat
+
+stores:
+  official:
+    enabled: true
+    create_if_missing: true
+    continue_if_newer_version: true
+    skip_if_version_exists: true
+    retry:
+      enabled: true
+    # Create only; first listing details and verified screenshots still need review.
+    application:
+      language: zh
+      name: Bitbit
+      source: https://github.com/ca-x/bitbit
+      source_author: ca-x
+  private:
+    enabled: true
+    skip_if_version_exists: true
+    resolve_by_name: false
+    name: Bitbit
+    summary: 自托管网盘，支持成员配额、限时限次分享和阅后即焚文本。首次登录使用向导设置的 Bitbit 账号和密码。标准版支持本地、私网及微服家庭域名，其他域名需授权。

@@ -1,0 +1,21 @@
+params:
+  - id: admin_user
+    type: string
+    name: Bitbit administrator
+    description: Initial account only. Use 1–48 ASCII letters, digits, underscores or hyphens.
+    default_value: admin
+    optional: false
+  - id: admin_password
+    type: secret
+    name: Bitbit administrator password
+    description: Save the generated value or use a unique 16–128 character password (printable ASCII except spaces and $; mix at least two of lowercase, uppercase, digits and symbols). Only used for initial setup.
+    default_value: "$random(len=32)"
+    optional: false
+locales:
+  zh:
+    admin_user:
+      name: Bitbit 管理员账号
+      description: 仅在首次初始化时创建。限 1–48 个英文字母、数字、下划线或短横线。
+    admin_password:
+      name: Bitbit 管理员密码
+      description: 请保存随机生成的 32 位密码，或设置独立强密码（16–128 个可见 ASCII 字符，不含空格和 $；大写字母、小写字母、数字、符号至少两类）。重新配置不会重置已有账号密码。

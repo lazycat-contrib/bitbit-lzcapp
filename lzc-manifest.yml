@@ -1,0 +1,95 @@
+application:
+  subdomain: bitbit
+  multi_instance: false
+  background_task: true
+  upstreams:
+    - location: /
+      backend: http://bitbit:8080/
+      # Bitbit checks the actual incoming Host against its license.
+      use_backend_host: false
+  injects:
+    - id: bitbit-file-picker
+      on: browser
+      auth_required: true
+      when: ["/*"]
+      do:
+        - src: file:///lzcapp/pkg/content/lazycat-injects/lzc-file-chooser-inject.js
+          params:
+            fileBridgeRoot: /__lazycat_file_bridge
+    - id: lazycat-file-bridge
+      on: request
+      auth_required: true
+      when: ["/__lazycat_file_bridge/*"]
+      do:
+        - src: |
+            const domain = "{{ .S.AppDomain }}".toLowerCase();
+            const box = /^[a-z0-9-]+\.([a-z0-9-]+\.heiyu\.space)$/.exec(domain);
+            const host = String(ctx.request.host || "").split(":")[0].toLowerCase();
+            const origin = ctx.headers.get("Origin");
+            const sameSite = ctx.headers.get("Sec-Fetch-Site") === "same-origin";
+            if (!ctx.safe_uid || !box || host !== domain ||
+                (origin ? origin !== "https://" + domain : !sameSite)) {
+              ctx.response.send(403, "Open the file picker from Bitbit.");
+              return;
+            }
+            if (!["GET", "HEAD", "PUT"].includes(ctx.request.method)) {
+              ctx.response.send(405, "Unsupported file operation.");
+              return;
+            }
+            const prefix = "/__lazycat_file_bridge/";
+            const path = ctx.request.path;
+            const invalidSegment = segment => {
+              for (let depth = 0; depth < 4; depth++) {
+                const decoded = segment.replace(/%(25|2e|2f|5c|00)/gi,
+                  (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+                if (decoded === segment) return segment === "." || segment === ".." || /[\/\\\0]/.test(segment);
+                segment = decoded;
+              }
+              return true;
+            };
+            if (!path.startsWith(prefix) || path.slice(prefix.length).split("/").some(invalidSegment)) {
+              ctx.response.send(400, "Invalid file path.");
+              return;
+            }
+            // Keep LazyCat's own session and Owner, never Bitbit credentials.
+            const cookies = String(ctx.headers.get("Cookie") || "").split(";")
+              .map(part => part.trim()).filter(part => part && !part.startsWith("bitbit="));
+            ctx.headers.del("Cookie");
+            if (cookies.length) ctx.headers.set("Cookie", cookies.join("; "));
+            ctx.headers.del("Authorization");
+            ctx.headers.del("X-Bitbit");
+            ctx.headers.del("Origin");
+            ctx.headers.del("Referer");
+            ctx.proxy.to("https://file." + box[1], {
+              path: "/files/home/" + path.slice(prefix.length),
+              query: "", use_target_host: true, timeout_ms: 120000, on_fail: "error"
+            });
+services:
+  bitbit:
+    image: ghcr.io/ca-x/bitbit:0.1.0
+    run_as: "10001:10001"
+    binds:
+      - /lzcapp/var/bitbit:/data
+    environment:
+      - BITBIT_LISTEN=0.0.0.0:8080
+      - BITBIT_DATA=/data
+      - SQLITE_TMPDIR=/data
+      - BITBIT_SECURE_COOKIE=1
+      - BITBIT_DOMAIN={{ .S.AppDomain }}
+      - |-
+        BITBIT_ADMIN_USER={{ $user := .U.admin_user | default "admin" | toString -}}
+        {{ if not (regexMatch `^[A-Za-z0-9_-]{1,48}$` $user) -}}
+          {{ fail "Invalid Bitbit administrator name / 管理员账号格式有误" }}
+        {{- end -}}
+        {{ $user }}
+      # The store can pre-render without deployment parameters. Never use a fixed secret.
+      - |-
+        BITBIT_ADMIN_PASSWORD={{ $pass := .U.admin_password | default (stable_secret "bitbit-admin" | sha256sum) | toString -}}
+        {{ if or (not (regexMatch `^[!-~]{16,128}$` $pass)) (contains "$" $pass) (regexMatch `^([a-z]+|[A-Z]+|[0-9]+|[^a-zA-Z0-9]+)$` $pass) -}}
+          {{ fail "Use 16–128 printable ASCII characters of at least two types except spaces and $ / 请检查管理员密码长度、字符及复杂度" }}
+        {{- end -}}
+        {{ $pass }}
+usage: |
+  首次部署时请保存向导中的管理员账号和密码，从微服启动器进入 Bitbit 后使用该账号登录。修改向导不会重置已有账号。
+  标准版仅支持本地、私网及允许的域名（如 *.local、*.lan、*.<微服名>.heiyu.space）。其他域名须具备匹配实际应用域名的有效授权。
+  文件与数据库保存在应用数据目录，升级或迁移前请先停服并完整备份。
