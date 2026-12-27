@@ -106,10 +106,11 @@ python3 -I scripts/smoke.py dist/application.lpk
 npx --yes --package=@lazycatcloud/lzc-cli@2.0.9 lzc-cli lpk lint dist/application.lpk
 ```
 
-[工作流](.github/workflows/lazycat.yml) 仅在本仓 `main` 手动运行，不因 push 自动发布。
+[工作流](.github/workflows/lazycat.yml) 支持在本仓 `main` 手动运行，或推送与 `package.yml` 一致的正式标签。普通分支推送不会发布。
 
 - `publish=false`（默认）：在无商店凭据的只读任务中打包，复测 LPK 内的网关脚本；取出镜像，检查平台、UID、家庭域名、手动登录、Cookie 属性与两账号隔离，写入文件并重建容器，逐字节核对。未设置 `owner_uid` 时，与管理员同名的微服账号不能凭网关身份读取管理员文件。再次重建容器并指定管理员 UID，验证管理员读取原文件、成员主动绑定以及切换微服用户时不能沿用原会话。CLI 2.0.9 可能提示未知的 `run_as`，不要删除目录映射或改用 root。
-- `publish=true`：同一提交先通过以上检查，再构建发行包并核对 GitHub 资产。喵喵懒猫使用经核对的下载地址与 SHA-256；官方商店上传同一份 LPK，首次提交时附[简介与实拍](.github/lazycat-action.yml)。电脑和手机横屏各 3 张，均为标准版浏览器实拍。已提交、待审和已上架是不同状态。
+- **正式发布**：先将封装提交推到 `main`，再在该分支最新提交上创建并推送新的 `vX.Y.Z` 标签，版本必须高于上一正式版。标签触发同样的只读验证，通过后再构建发行包并核对 GitHub 资产。喵喵懒猫使用经核对的下载地址与 SHA-256；官方商店上传同一份 LPK，首次提交时附[简介与实拍](.github/lazycat-action.yml)。电脑和手机横屏各 3 张，均为标准版浏览器实拍。已提交、待审和已上架是不同状态。
+- `publish=true` 手动运行仍走保守的 Git 自动发布流程：官方有待审版本时会暂停，不会替代明确的新版本标签。工作流最后检查下载地址与双店结果，暂停或缺少回执不会被视为成功。若已提交，请先核对两店状态，不要重推标签或重复送审。
 - `LZC_API_TOKEN` 用于官方商店，`APPSTORE_URL`、`APPSTORE_TOKEN` 用于喵喵懒猫。按需配置 `LZC_API_HOST`、`PRIVATE_STORE_GROUP_CODES` 和 `GH_REPO_TOKEN`。只通过 Actions Secrets 提供，不写入仓库、安装包或日志。
 
 以下场景仍需在微服真机回归：

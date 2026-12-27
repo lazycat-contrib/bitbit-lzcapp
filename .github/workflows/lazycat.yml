@@ -1,6 +1,8 @@
 name: Bitbit LazyCat LPK
 
 on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
       publish:
@@ -18,13 +20,28 @@ concurrency:
 
 jobs:
   verify:
-    if: github.repository == 'lazycat-contrib/bitbit-lzcapp' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'lazycat-contrib/bitbit-lzcapp' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.forced))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require a new stable package tag at the tip of main
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fxq "version: ${GITHUB_REF_NAME#v}" package.yml
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf '%s\n' "$latest" "$GITHUB_REF_NAME" | sort -VCu
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build an embedded LPK without release or store access
         uses: ca-x/lazycat-github-action@677cba118683483d1644a57761173dc5f76da05f # v1.5.2
@@ -42,7 +59,7 @@ jobs:
           python3 -I scripts/smoke.py dist/application.lpk
   lazycat:
     needs: verify
-    if: inputs.publish
+    if: github.event_name == 'push' || inputs.publish
     permissions:
       contents: write
       pull-requests: write
@@ -54,9 +71,33 @@ jobs:
       toolchains: docker
       versioned-release-asset: true
     secrets:
-      GH_REPO_TOKEN: ${{ inputs.publish && secrets.GH_REPO_TOKEN || '' }}
-      LZC_API_HOST: ${{ inputs.publish && secrets.LZC_API_HOST || '' }}
-      LZC_API_TOKEN: ${{ inputs.publish && secrets.LZC_API_TOKEN || '' }}
-      APPSTORE_URL: ${{ inputs.publish && secrets.APPSTORE_URL || '' }}
-      APPSTORE_TOKEN: ${{ inputs.publish && secrets.APPSTORE_TOKEN || '' }}
-      PRIVATE_STORE_GROUP_CODES: ${{ inputs.publish && secrets.PRIVATE_STORE_GROUP_CODES || '' }}
+      GH_REPO_TOKEN: ${{ secrets.GH_REPO_TOKEN }}
+      LZC_API_HOST: ${{ secrets.LZC_API_HOST }}
+      LZC_API_TOKEN: ${{ secrets.LZC_API_TOKEN }}
+      APPSTORE_URL: ${{ secrets.APPSTORE_URL }}
+      APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+      PRIVATE_STORE_GROUP_CODES: ${{ secrets.PRIVATE_STORE_GROUP_CODES }}
+  receipts:
+    needs: lazycat
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require a release asset and both store results
+        env:
+          PENDING: ${{ needs.lazycat.outputs.official-review-pending }}
+          ASSET: ${{ needs.lazycat.outputs.download-url }}
+          OFFICIAL: ${{ fromJSON(needs.lazycat.outputs.store-results || '{}').official.published || fromJSON(needs.lazycat.outputs.store-results || '{}').official.skipReason }}
+          PRIVATE: ${{ fromJSON(needs.lazycat.outputs.store-results || '{}').private.published || fromJSON(needs.lazycat.outputs.store-results || '{}').private.skipReason }}
+        run: |
+          set -euo pipefail
+          if [[ "$PENDING" == true || -z "$ASSET" ]]; then
+            echo '::error::Publication paused or missing Release asset. Check the official review and the Release before retrying.'
+            exit 1
+          fi
+          for store in OFFICIAL PRIVATE; do
+            case "${!store}" in
+              true) echo "$store: submitted" ;;
+              version-already-online) echo "$store: already online" ;;
+              *) echo "::error::$store submission not confirmed"; exit 1 ;;
+            esac
+          done
