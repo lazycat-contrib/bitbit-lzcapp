@@ -25,9 +25,9 @@ release:
     enabled: true
     keep_latest: 1000
   use_github_release_notes: true
-  github_repository: ca-x/bitbit
+  github_repository: ca-x/bitbit-web
   store_changelog_format: plain
-  changelog_template: '{{if .ReleaseNotes}}{{.ReleaseNotes}}{{else}}Bitbit {{.Version}}{{end}}'
+  changelog_template: '{{if .ReleaseNotes}}{{.ReleaseNotes}}{{else}}私屿网盘（Bitbit）{{.Version}}{{end}}'
 
 images:
   - id: bitbit
@@ -51,12 +51,12 @@ stores:
     # Create only; first listing details and verified screenshots still need review.
     application:
       language: zh
-      name: Bitbit
-      source: https://github.com/ca-x/bitbit
+      name: 私屿网盘
+      source: https://ca-x.github.io/bitbit-web/
       source_author: ca-x
   private:
     enabled: true
     skip_if_version_exists: true
     resolve_by_name: false
-    name: Bitbit
-    summary: 自托管网盘，支持成员配额、限时限次分享和阅后即焚文本。首次登录使用向导设置的 Bitbit 账号和密码。标准版支持本地、私网及微服家庭域名，其他域名需授权。
+    name: 私屿网盘
+    summary: 在微服上存文件、写笔记、与成员共享。分享链接可设有效期和领取次数，支持阅后即焚文本。首次登录请用部署向导中的网盘账号和密码。标准版限非商业自托管，支持本地、私网及微服家庭域名，其他域名需授权。
