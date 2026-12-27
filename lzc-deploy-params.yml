@@ -11,8 +11,16 @@ params:
     description: Save the generated value or use a unique 16–128 character password (printable ASCII except spaces and $; mix at least two of lowercase, uppercase, digits and symbols). Only used for initial setup.
     default_value: "$random(len=32)"
     optional: false
+  - id: owner_uid
+    type: lzc_uid
+    name: LazyCat account for Bitbit administrator sign-in
+    description: Choose one trusted LazyCat account to sign in automatically as the Bitbit administrator. Leave blank to disable this, including after an upgrade. Other members can link their own accounts after signing in.
+    optional: true
 locales:
   zh:
+    owner_uid:
+      name: 自动登录网盘管理员的微服账号
+      description: 仅选择一个可信的懒猫微服账号，该账号将自动登录私屿网盘管理员。留空（包括旧版升级未选择）不启用管理员自动登录。其他成员可手动登录后自行绑定本人账号。
     admin_user:
       name: 私屿网盘管理员账号
       description: 仅在首次初始化时创建。限 1–48 个英文字母、数字、下划线或短横线。

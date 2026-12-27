@@ -7,7 +7,50 @@ application:
       backend: http://bitbit:8080/
       # Bitbit checks the actual incoming Host against its license.
       use_backend_host: false
+      dump_http_headers_when_5xx: false
   injects:
+    # Run before all routes, including the file bridge and requests without SAFE_UID.
+    - id: bitbit-strip-identity
+      on: request
+      auth_required: false
+      when: ["/*"]
+      do:
+        - src: |
+            ctx.headers.del("X-Bitbit-Gateway");
+            ctx.headers.del("X-Bitbit-Uid");
+    - id: bitbit-api-identity
+      on: request
+      auth_required: true
+      when: ["/api/*"]
+      do:
+        - src: |
+            const uid = ctx.safe_uid;
+            const domain = String(ctx.params.domain || "").toLowerCase();
+            const host = String(ctx.request.host || "").toLowerCase();
+            if (typeof uid !== "string" || !uid || /[\s\x00-\x1f\x7f]/.test(uid) ||
+                !domain || (host !== domain && host !== domain + ":443")) return;
+            const origins = ctx.headers.getValues("Origin") || [];
+            const sites = ctx.headers.getValues("Sec-Fetch-Site") || [];
+            if (origins.length > 1 || sites.length > 1 || (sites.length && sites[0] !== "same-origin")) return;
+            // Browsers can omit Origin on reads. Host alone is not proof of origin.
+            if (origins.length) {
+              if (origins[0] !== "https://" + domain) return;
+            } else if (!["GET", "HEAD"].includes(ctx.request.method) || sites[0] !== "same-origin") return;
+            if (typeof ctx.params.gatewayKey !== "string" || !/^[a-f0-9]{64}$/.test(ctx.params.gatewayKey)) return;
+            ctx.headers.set("X-Bitbit-Gateway", ctx.params.gatewayKey);
+            ctx.headers.set("X-Bitbit-Uid", uid);
+          params:
+            domain: '{{ .S.AppDomain }}'
+            gatewayKey: '{{ stable_secret "bitbit-lzc-gateway" | sha256sum }}'
+    # Do not pass through these headers even if an upstream reflects them.
+    - id: bitbit-strip-response-identity
+      on: response
+      auth_required: false
+      when: ["/api/*"]
+      do:
+        - src: |
+            ctx.headers.del("X-Bitbit-Gateway");
+            ctx.headers.del("X-Bitbit-Uid");
     - id: bitbit-file-picker
       on: browser
       auth_required: true
@@ -22,7 +65,7 @@ application:
       when: ["/__lazycat_file_bridge/*"]
       do:
         - src: |
-            const domain = "{{ .S.AppDomain }}".toLowerCase();
+            const domain = String(ctx.params.domain || "").toLowerCase();
             const box = /^[a-z0-9-]+\.([a-z0-9-]+\.heiyu\.space)$/.exec(domain);
             const host = String(ctx.request.host || "").split(":")[0].toLowerCase();
             const origin = ctx.headers.get("Origin");
@@ -64,6 +107,8 @@ application:
               path: "/files/home/" + path.slice(prefix.length),
               query: "", use_target_host: true, timeout_ms: 120000, on_fail: "error"
             });
+          params:
+            domain: '{{ .S.AppDomain }}'
 services:
   bitbit:
     image: embed:bitbit
@@ -76,6 +121,8 @@ services:
       - SQLITE_TMPDIR=/data
       - BITBIT_SECURE_COOKIE=1
       - BITBIT_DOMAIN={{ .S.AppDomain }}
+      - 'BITBIT_LZC_OWNER={{ .U.owner_uid | default "" }}'
+      - BITBIT_LZC_GATEWAY_KEY={{ stable_secret "bitbit-lzc-gateway" | sha256sum }}
       - |-
         BITBIT_ADMIN_USER={{ $user := .U.admin_user | default "admin" | toString -}}
         {{ if not (regexMatch `^[A-Za-z0-9_-]{1,48}$` $user) -}}
@@ -90,6 +137,11 @@ services:
         {{- end -}}
         {{ $pass }}
 usage: |
-  首次部署时请保存向导中的管理员账号和密码。从微服启动器打开「私屿网盘」后，用该账号登录。修改向导不会重置已有账号。
+  请保存首次部署的网盘管理员账号和密码。可在部署向导中指定一个可信微服账号自动登录管理员。留空或旧版升级未指定时请手动登录，不按用户名匹配。重新配置不会重置密码。
+  其他成员请先登录自己的网盘账号，再自行选择是否绑定当前微服账号。已启用两步验证时请按提示验证。
   标准版仅供非商业自托管，支持本地、私网及允许的域名（如 *.local、*.lan、*.<微服名>.heiyu.space）。其他域名须具备匹配实际应用域名的有效授权。
-  文件与数据库保存在应用数据目录，升级或迁移前请先停服并完整备份。
+  文件与数据库保存在应用数据目录，升级或迁移前请先停服并完整备份，保留与数据库配对的 security.key。
+
+  Save the initial Bitbit administrator credentials. You can select one trusted LazyCat account in the deployment wizard for automatic administrator sign-in. Without a selection, including on upgrade, sign in manually. Names are never matched and reconfiguration does not reset passwords.
+  Members can sign in to their own Bitbit accounts and explicitly link the current LazyCat account. Complete two-factor verification when prompted.
+  Standard is for non-commercial self-hosting on supported local and private domains. Other domains require a matching license. Stop Bitbit and back up all app data, including the matching security.key, before upgrading or migrating.

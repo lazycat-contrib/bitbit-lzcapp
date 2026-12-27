@@ -4,9 +4,9 @@
 
 用[私屿网盘](https://ca-x.github.io/bitbit-web/)把文件保存在自己的懒猫微服上。你可以在浏览器里写笔记、与成员共享文件，为分享链接设置有效期和领取次数，或发送阅后即焚的文本。
 
-[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [上游离线包、Docker 与 Linux 桌面客户端](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.0) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
+[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [上游离线包、Docker 与 Linux 桌面客户端](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.1) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
 
-LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.0.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
+LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.1.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
 
 ## 界面实拍
 
@@ -19,6 +19,10 @@ LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR �
 | 我的文件 | 与我共享 | 分享管理 |
 | --- | --- | --- |
 | [<img src=".github/screenshots/web-phone.png" width="263" alt="手机浏览器中的文件列表和上传入口">](.github/screenshots/web-phone.png) | [<img src=".github/screenshots/web-phone-dark-shared.png" width="263" alt="其他成员共享的只读和可编辑文件">](.github/screenshots/web-phone-dark-shared.png) | [<img src=".github/screenshots/web-phone-dark-links.png" width="263" alt="限次链接、成员授权与阅后即焚入口">](.github/screenshots/web-phone-dark-links.png) |
+
+| 个人资料与二次验证 | 关于与客户端下载 |
+| --- | --- |
+| [<img src=".github/screenshots/web-account.png" width="420" alt="个人设置中的头像、昵称、邮箱及验证方式">](.github/screenshots/web-account.png) | [<img src=".github/screenshots/web-about.png" width="420" alt="关于私屿：版本号、授权及下载说明">](.github/screenshots/web-about.png) |
 
 ## 懒猫微服包
 
@@ -37,9 +41,35 @@ LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR �
 
 1. 确认实际应用域名符合下方条件。在部署向导中设置**私屿网盘管理员账号**（`BITBIT_ADMIN_USER`）：1–48 个英文字母、数字、下划线或短横线。
 2. 保存向导为 `BITBIT_ADMIN_PASSWORD` 随机生成的 32 位密码。也可用密码管理器生成独立强密码：16–128 个可见 ASCII 字符，排除空格和 `$`，大写字母、小写字母、数字、符号至少两类。不要复用微服密码。
-3. 通过微服启动器打开应用，用上述账号登录，再为其他成员创建独立账号。**只有空库首次初始化时会创建管理员**，修改向导或重启不会重置已有密码。
+3. **只有空库首次初始化时会创建管理员**。从微服启动器打开应用，登录后为其他成员创建独立账号。修改向导或重启不会重置已有密码。
 
-保留懒猫网关鉴权和私屿网盘自身登录，启用 `Secure` 会话 Cookie。不向浏览器注入管理员密码，不向宿主机暴露 8080。分享链接也要通过懒猫网关；此包不开放匿名公网入口，也不额外映射 S3、SMB 或 NFS 端口。
+### 微服账号登录
+
+从 0.1.0 升级时沿用原数据，不需要重装。**若希望自动登录，请重新打开部署向导，选择受信任的微服账号**。网关验证身份，不将管理员密码注入网页。
+
+- **管理员**：在部署向导的「自动登录网盘管理员的微服账号」中选择一个受信任的账号（`owner_uid`）。用该微服账号从启动器打开应用时，将以网盘管理员身份登录。选择即授予管理员访问权限，请保管好手动登录凭据。
+- **旧版升级**：未选择或留空时，不会自动登录管理员，也不会按用户名、安装人或首位访问者推断身份。升级后可重新打开部署向导选择账号；重新配置不会重置网盘密码。
+- **其他成员**：先确认微服当前登录的是本人，再手动登录自己的网盘账号，明确选择绑定当前微服账号。仅登录不等于绑定；不绑定仍可手动登录。下次使用同一微服账号进入时登录本人网盘，遇到两步验证请按提示完成。
+
+### 个人设置、邮件与客户端
+
+- **头像 → 个人设置**：更换头像、昵称和邮箱，或启用验证器应用（TOTP）。启用二次验证后，请把一次性备用码离线保存。自动登录也要完成二次验证。
+- **设置 → 站点设置**：管理员可以配置 SMTP、发送测试邮件。邮箱验证依赖可用的邮件服务。专业版、旗舰版有对应授权时还能更换站点名称和登录页 Logo。
+- **头像 → 关于 → 如何下载客户端？**：查看当前版本和下载步骤。Linux 桌面客户端在上游离线包中，不在 LPK 中。客户端需能访问网盘 API，不能拿网页自动登录代替客户端登录。
+
+### Signing in with LazyCat
+
+1. Save the initial Bitbit administrator credentials. Optionally select **one trusted LazyCat account** in the deployment wizard (`owner_uid`). Opening Bitbit from the launcher with that account grants administrator access.
+2. Upgrading without a selection leaves automatic administrator sign-in off. Reopen the wizard to opt in. Bitbit never infers the owner from a name, the installer or the first visitor. Reconfiguration does not reset existing passwords.
+3. Members should check which LazyCat account is active, sign in to their own Bitbit account and explicitly choose to link the two. Signing in alone does not link accounts. Manual sign-in remains available. Complete two-factor verification when prompted.
+
+The gateway strips client-supplied identity headers. Only authenticated, same-origin `/api/*` requests to Bitbit get the gateway key and the current LazyCat UID. A `GET` or `HEAD` without `Origin` needs `Sec-Fetch-Site: same-origin`. If identity or origin cannot be verified, sign in manually. The key is not a password or a CI secret. Never log it or send it to the browser, the file bridge or other services.
+
+### 网关与手动登录
+
+`BITBIT_LZC_OWNER` 只取向导选中的 UID，缺省为空。网关先删除客户端提交的 `X-Bitbit-Gateway` 和 `X-Bitbit-Uid`。只有通过微服鉴权、具有 `ctx.safe_uid` 且来自应用自身 HTTPS 域名的 `/api/*` 请求，才会在转发给 Bitbit 时带上专用密钥和当前 UID。缺少 `Origin` 的 `GET`、`HEAD` 还须有 `Sec-Fetch-Site: same-origin`；身份或来源无法确认时不注入，保留手动登录。API 响应也会移除上述两个头。成员绑定和权限判断由服务端完成。
+
+`BITBIT_LZC_GATEWAY_KEY` 由微服为本应用独立生成，不是管理员密码，也不是需要填写的 Actions Secret。不要记录请求头、服务环境或渲染后的清单。密钥不传给浏览器、文件桥或第三方。包内不注入真实密码，保留 `Secure` 会话 Cookie，不向宿主机暴露 8080。分享链接也要通过懒猫网关；此包不开放匿名公网入口，也不额外映射 S3、SMB 或 NFS 端口。
 
 ## 域名与授权
 
@@ -53,7 +83,7 @@ LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR �
 
 包内附[官方文件选择器脚本](https://developer.lazycat.cloud/lazycat-injects/lzc-file-chooser-inject.js)，按[两段式拦截规范](https://developer.lazycat.cloud/lazycat-file-picker-auto-intercept.html)接入浏览器和同源请求桥。桥只接受当前已登录实例的同源请求，向同一微服的 `file.<微服名>.heiyu.space/files/home/` 转发 `GET`、`HEAD`、`PUT`，保留懒猫网盘鉴权及共享目录 `Owner`，不转发私屿网盘会话。该桥仅针对标准微服域名，不是私屿网盘服务的反向代理。其他域名上的网盘桥接不作保证。
 
-升级、卸载或迁移前，先停服，完整备份 `/lzcapp/var/bitbit`，包括 SQLite 数据库、对象文件、存储标识及已有授权数据。不要仅迁移 `objects`，也不要让两个实例同时写入同一数据目录。恢复后确认 UID/GID 对目录仍有读写权限。`scratch` 镜像无需且不能依赖容器内的 shell、`chown` 或 `curl`；使用 [lzcos 的 `run_as` 目录映射](https://developer.lazycat.cloud/spec/manifest.html#run_as)。
+升级、卸载或迁移前，先停服，完整备份 `/lzcapp/var/bitbit`，包括 SQLite 数据库、对象文件、存储标识及已有授权数据。自 0.1.1 起，首次启动会生成与数据库配对的 `security.key`，用于保护 SMTP 密码和验证器密钥。必须一起备份、一起恢复；丢失或不匹配时服务会拒绝启动。不要仅迁移 `objects`，也不要让两个实例同时写入同一数据目录。恢复后确认 UID/GID 对目录仍有读写权限。`scratch` 镜像无需且不能依赖容器内的 shell、`chown` 或 `curl`；使用 [lzcos 的 `run_as` 目录映射](https://developer.lazycat.cloud/spec/manifest.html#run_as)。
 
 ## 离线镜像的来源
 
@@ -63,18 +93,30 @@ LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR �
 
 ## 验证和发布
 
-在 Linux amd64 上使用 Python 3.12+、curl、Docker、Buildx（支持 OCI 导出的 builder）、Skopeo 和 [LazyCat Action CLI 1.5.2](https://github.com/ca-x/lazycat-github-action/releases/tag/v1.5.2)。下列命令不会提交商店。运行实测需要本地 Docker 权限；使用随机命名的临时卷和回环端口。
+仅检查网关时，在仓库根目录运行 `node scripts/gateway.mjs`。脚本使用 Node.js 内置模块，检查向导与密钥模板，在模拟的 `ctx` 中执行实际请求和响应脚本，覆盖跨域、无 UID、伪造头、无 `Origin` 的同源读取、响应头清理及文件桥隔离。它不渲染部署密钥，也不访问微服。带路径运行时仅使用本仓库构建的可信 LPK。
+
+完整验证在 Linux amd64 上使用 Node.js、tar、Python 3.12+、curl、Docker、Buildx（支持 OCI 导出的 builder）、Skopeo 和 [LazyCat Action CLI 1.5.2](https://github.com/ca-x/lazycat-github-action/releases/tag/v1.5.2)。下列命令不会提交商店。运行实测需要本地 Docker 权限；使用随机命名的临时卷和回环端口。
 
 ```sh
 lazycat-action doctor
 lazycat-action plan
 lazycat-action build
+node scripts/gateway.mjs dist/application.lpk
 python3 -I scripts/smoke.py dist/application.lpk
 npx --yes --package=@lazycatcloud/lzc-cli@2.0.9 lzc-cli lpk lint dist/application.lpk
 ```
 
 [工作流](.github/workflows/lazycat.yml) 仅在本仓 `main` 手动运行，不因 push 自动发布。
 
-- `publish=false`（默认）：在无商店凭据的只读任务中打包，从 LPK 内部取出镜像，检查平台、UID、家庭域名、Cookie 属性与两账号隔离，写入文件并重建容器，逐字节核对。此项不替代微服真机上的部署向导、网关、文件选择器和个人/共享网盘测试。CLI 2.0.9 可能提示未知的 `run_as`，不要删除目录映射或改用 root。
+- `publish=false`（默认）：在无商店凭据的只读任务中打包，复测 LPK 内的网关脚本；取出镜像，检查平台、UID、家庭域名、手动登录、Cookie 属性与两账号隔离，写入文件并重建容器，逐字节核对。未设置 `owner_uid` 时，与管理员同名的微服账号不能凭网关身份读取管理员文件。再次重建容器并指定管理员 UID，验证管理员读取原文件、成员主动绑定以及切换微服用户时不能沿用原会话。CLI 2.0.9 可能提示未知的 `run_as`，不要删除目录映射或改用 root。
 - `publish=true`：同一提交先通过以上检查，再构建发行包并核对 GitHub 资产。喵喵懒猫使用经核对的下载地址与 SHA-256；官方商店上传同一份 LPK，首次提交时附[简介与实拍](.github/lazycat-action.yml)。电脑和手机横屏各 3 张，均为标准版浏览器实拍。已提交、待审和已上架是不同状态。
 - `LZC_API_TOKEN` 用于官方商店，`APPSTORE_URL`、`APPSTORE_TOKEN` 用于喵喵懒猫。按需配置 `LZC_API_HOST`、`PRIVATE_STORE_GROUP_CODES` 和 `GH_REPO_TOKEN`。只通过 Actions Secrets 提供，不写入仓库、安装包或日志。
+
+以下场景仍需在微服真机回归：
+
+| 场景 | 预期 |
+| --- | --- |
+| 保留旧数据升级，不选 `owner_uid`，用与管理员同名的微服账号打开 | 不自动获得管理员权限；原账号密码仍可用 |
+| 向导指定 A，分别使用 A、未绑定的 B 从启动器进入 | 仅 A 自动登录管理员；B 不继承 A 的会话 |
+| B 手动登录后先不绑定，再显式绑定并重新进入；切换至 C | 手动登录不会暗中绑定；绑定后仅 B 进入本网盘账号，不能跳过所需的两步验证 |
+| 从个人及共享目录打开、另存文件 | 文件选择器正常，保留共享目录 `Owner`；文件桥不携带网盘会话或网关身份头 |

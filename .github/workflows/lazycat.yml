@@ -31,6 +31,8 @@ jobs:
         with:
           operation: build
           config: .github/lazycat-action.yml
+      - name: Check the packaged request scripts and file bridge without credentials
+        run: node scripts/gateway.mjs dist/application.lpk
       - name: Check the actual image from the LPK on a fresh volume
         run: |
           if ! command -v skopeo >/dev/null; then
