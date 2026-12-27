@@ -4,7 +4,9 @@
 
 用[私屿网盘](https://ca-x.github.io/bitbit-web/)把文件保存在自己的懒猫微服上。你可以在浏览器里写笔记、与成员共享文件，为分享链接设置有效期和领取次数，或发送阅后即焚的文本。
 
-> **0.1.0 仅供离线打包验证。** 上游尚未发布 `ghcr.io/ca-x/bitbit:0.1.0`，懒猫包也未上架。LPK 不含镜像层，打包成功不代表能安装或运行。
+[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [上游离线包、Docker 与 Linux 桌面客户端](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.0) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
+
+LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.0.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
 
 ## 界面实拍
 
@@ -53,30 +55,26 @@
 
 升级、卸载或迁移前，先停服，完整备份 `/lzcapp/var/bitbit`，包括 SQLite 数据库、对象文件、存储标识及已有授权数据。不要仅迁移 `objects`，也不要让两个实例同时写入同一数据目录。恢复后确认 UID/GID 对目录仍有读写权限。`scratch` 镜像无需且不能依赖容器内的 shell、`chown` 或 `curl`；使用 [lzcos 的 `run_as` 目录映射](https://developer.lazycat.cloud/spec/manifest.html#run_as)。
 
-## 本地构建和检查
+## 离线镜像的来源
 
-在仓库根目录运行。这里的 `project release` **只在本地生成文件**，不会创建 GitHub Release 或提交商店。
+`package.yml` 锁定版本，[校验脚本](scripts/upstream.py)只下载上游公开发行包，核对固定 SHA-256、构建记录和镜像配置，验证唯一文件系统层的 `diff_id`。不下载私有源码，不执行上游包中的安装脚本。`image/Dockerfile` 以 `scratch` 封装原始层，保留原始服务端、Web、CA、许可、第三方声明、非 root 身份与健康检查。重新封装后镜像 ID 可能不同。安装包通过 `embed:bitbit` 携带完整 OCI 内容，无外部镜像层。
+
+更新版本时，请同步 `package.yml`、`scripts/upstream.py` 中的版本与归档摘要、`image/Dockerfile` 中的版本和修订，并对照上游 `BUILD.txt`、容器运行参数、许可与[第三方来源](https://github.com/ca-x/bitbit-web/blob/main/THIRD_PARTY.md)进行检查。不得修改已发行的同名包。
+
+## 验证和发布
+
+在 Linux amd64 上使用 Python 3.12+、curl、Docker、Buildx（支持 OCI 导出的 builder）、Skopeo 和 [LazyCat Action CLI 1.5.2](https://github.com/ca-x/lazycat-github-action/releases/tag/v1.5.2)。下列命令不会提交商店。运行实测需要本地 Docker 权限；使用随机命名的临时卷和回环端口。
 
 ```sh
-lzc() { npx --yes --package=@lazycatcloud/lzc-cli@2.0.9 lzc-cli "$@"; }
-mkdir -p dist
-lzc project lint
-lzc project release -o dist/application.lpk
-lzc lpk info dist/application.lpk
-lzc lpk lint dist/application.lpk
+lazycat-action doctor
+lazycat-action plan
+lazycat-action build
+python3 -I scripts/smoke.py dist/application.lpk
+npx --yes --package=@lazycatcloud/lzc-cli@2.0.9 lzc-cli lpk lint dist/application.lpk
 ```
 
-如已安装 `actionlint`，另运行 `actionlint .github/workflows/lazycat.yml`。本地 LazyCat Action CLI（v1.5.0 起）可用 `lazycat-action doctor` 离线检查配置和镜像目标。`dist/`、`*.lpk` 和本地 Action 结果不纳入版本控制。`icon.png` 由上游 `assets/bitbit.png` 等比缩放至 512 × 512，保留透明背景；README 截图不打入 LPK。
+[工作流](.github/workflows/lazycat.yml) 仅在本仓 `main` 手动运行，不因 push 自动发布。
 
-当前 CLI 2.0.9 项目检查会提示不识别 `run_as`，还会提示镜像不在 `registry.lazycat.cloud`。前者是 CLI 兼容提示，不能删除非 root 的目录映射；后者会使 **`lpk lint` 退出 1**。正式转存前保留真实的 GHCR 引用，不填写未经验证的仓库地址或摘要。转存后需对最终 LPK 重新检查。
-
-## 双商店发布准备
-
-[工作流](.github/workflows/lazycat.yml) 仅允许本仓 `main` 手动触发；默认 `publish=false` 只预检，不定时运行，不因 push 自动发布。预检也依赖 GHCR 有可访问的镜像。只有在获得发布授权并完成下列验收后，才可选择 `publish=true`。
-
-1. 核对[镜像与商店配置](.github/lazycat-action.yml)选中的最新无 `v` 前缀三段稳定版本。版本取自 GHCR，更新说明取自[公开发行仓](https://github.com/ca-x/bitbit-web/releases)的同版本 Release。确认真实上游镜像可拉取、为 `linux/amd64`、以 `10001:10001` 运行且 `/data` 可写。正式运行会重新选取最新版本，不要把未测的新标签当作已验收版本。
-2. 在微服实测向导生成、弱密码拒绝、首次登录、重启后文件和账号保留、实际域名检查，以及个人和共享目录的上传下载。首审前确认多人账号隔离的免密方案或审核要求，不能向所有访问者填入管理员密码。
-3. 核对官方后台应用归属和审核状态。当前仅配置基础建档，不自动提交首发资料。请在真机验收后准备介绍和截图（电脑 2–8 张、手机 3–8 张）。若改用 Action 自动提交，需先检查 16:9 居中裁剪效果；直接使用上面的原图会裁掉云标或手机导航。
-4. 由仓库管理者确认所需 GitHub Actions Secrets 对本仓有效：官方商店及镜像转存 `LZC_API_TOKEN`，喵喵懒猫 `APPSTORE_URL`、`APPSTORE_TOKEN`。按需配置 `LZC_API_HOST`、`PRIVATE_STORE_GROUP_CODES` 和用于仓库主页同步的 `GH_REPO_TOKEN`。值不得写入仓库或日志。
-
-正式流程使用 [LazyCat GitHub Action v1](https://github.com/ca-x/lazycat-github-action)，将镜像转存到懒猫仓库后打包。GitHub Release 资产按 `community.lazycat.app.bitbit-v<版本>.lpk` 命名。喵喵懒猫使用经校验的 Release 下载地址和 SHA-256；官方商店上传同一份经校验的 LPK 文件。两个商店分别跳过已在线的相同或更高版本，不允许降级。请分别核对发布和审核结果。
+- `publish=false`（默认）：在无商店凭据的只读任务中打包，从 LPK 内部取出镜像，检查平台、UID、家庭域名、Cookie 属性与两账号隔离，写入文件并重建容器，逐字节核对。此项不替代微服真机上的部署向导、网关、文件选择器和个人/共享网盘测试。CLI 2.0.9 可能提示未知的 `run_as`，不要删除目录映射或改用 root。
+- `publish=true`：同一提交先通过以上检查，再构建发行包并核对 GitHub 资产。喵喵懒猫使用经核对的下载地址与 SHA-256；官方商店上传同一份 LPK，首次提交时附[简介与实拍](.github/lazycat-action.yml)。电脑和手机横屏各 3 张，均为标准版浏览器实拍。已提交、待审和已上架是不同状态。
+- `LZC_API_TOKEN` 用于官方商店，`APPSTORE_URL`、`APPSTORE_TOKEN` 用于喵喵懒猫。按需配置 `LZC_API_HOST`、`PRIVATE_STORE_GROUP_CODES` 和 `GH_REPO_TOKEN`。只通过 Actions Secrets 提供，不写入仓库、安装包或日志。

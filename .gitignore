@@ -1,3 +1,5 @@
 /dist/
 /.lazycat-action/
 *.lpk
+/image/rootfs.tar
+/__pycache__/

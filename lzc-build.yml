@@ -2,3 +2,9 @@ manifest: lzc-manifest.yml
 icon: icon.png
 contentdir: content
 pkgout: dist
+buildscript: python3 -I scripts/upstream.py
+images:
+  bitbit:
+    dockerfile: image/Dockerfile
+    context: image
+    builder: local

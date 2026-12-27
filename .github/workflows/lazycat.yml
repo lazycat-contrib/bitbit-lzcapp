@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the LPK for the latest stable image to GitHub Releases and both stores (only after testing that version)
+        description: Publish the tested, pinned release to GitHub and both stores
         type: boolean
         required: true
         default: false
@@ -17,18 +17,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  lazycat:
+  verify:
     if: github.repository == 'lazycat-contrib/bitbit-lzcapp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Build an embedded LPK without release or store access
+        uses: ca-x/lazycat-github-action@677cba118683483d1644a57761173dc5f76da05f # v1.5.2
+        with:
+          operation: build
+          config: .github/lazycat-action.yml
+      - name: Check the actual image from the LPK on a fresh volume
+        run: |
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
+          python3 -I scripts/smoke.py dist/application.lpk
+  lazycat:
+    needs: verify
+    if: inputs.publish
     permissions:
       contents: write
       pull-requests: write
-    uses: ca-x/lazycat-github-action/.github/workflows/lazycat.yml@v1
+    uses: ca-x/lazycat-github-action/.github/workflows/lazycat.yml@677cba118683483d1644a57761173dc5f76da05f # v1.5.2
     with:
       operation: auto
       config: .github/lazycat-action.yml
-      dry-run: ${{ !inputs.publish }}
       keep-alive: false
-      toolchains: none
+      toolchains: docker
       versioned-release-asset: true
     secrets:
       GH_REPO_TOKEN: ${{ inputs.publish && secrets.GH_REPO_TOKEN || '' }}

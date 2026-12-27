@@ -13,47 +13,46 @@ update:
   sync_license: false
   allow_downgrade: false
   version_source:
-    type: image
-    image: bitbit
+    type: git
 
 build:
-  toolchains: []
-  run_buildscript: false
+  toolchains:
+    - kind: docker
+  run_buildscript: true
 
 release:
-  cleanup:
-    enabled: true
-    keep_latest: 1000
-  use_github_release_notes: true
-  github_repository: ca-x/bitbit-web
+  use_github_release_notes: false
   store_changelog_format: plain
-  changelog_template: '{{if .ReleaseNotes}}{{.ReleaseNotes}}{{else}}私屿网盘（Bitbit）{{.Version}}{{end}}'
-
-images:
-  - id: bitbit
-    target: service
-    service: bitbit
-    source: ghcr.io/ca-x/bitbit
-    channel: stable
-    sort: semver
-    tag_regex: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-    delivery:
-      mode: lazycat
+  changelog_template: '私屿网盘 {{.Version}}：支持文件管理、文本编辑、分享、收件与多用户。安装包内含服务端镜像。首次登录请使用部署向导中的账号和密码。'
 
 stores:
   official:
     enabled: true
     create_if_missing: true
-    continue_if_newer_version: true
     skip_if_version_exists: true
     retry:
       enabled: true
-    # Create only; first listing details and verified screenshots still need review.
     application:
       language: zh
       name: 私屿网盘
       source: https://ca-x.github.io/bitbit-web/
       source_author: ca-x
+      brief: 在自己的微服上管理文件、编辑笔记、分享和收件
+      description: |-
+        把文件留在自己的懒猫微服上，在电脑和手机浏览器里搜索、预览、编辑文本。可以将文件只读或可编辑地共享给成员，也可以设置限时、限次链接，收集文件或发送阅后即焚文本。
+        首次部署请保存向导中的管理员账号和随机密码。首次打开应用用它们登录，再为成员建立独立账号。会话有效时无需再次输入密码。链接须经过微服网关，本包不开放匿名公网入口。
+        仅支持 x86_64。标准版可免费用于非商业自托管，支持微服家庭域名（*.heiyu.space）。自定义公网域名和成员配额等功能需另购授权。升级前请备份应用数据。
+      keywords: 网盘,文件管理,共享,收件,笔记,私屿,Bitbit
+      support_pc: true
+      support_mobile: true
+      screenshot_pc_files:
+        - .github/screenshots/pc-files.png
+        - .github/screenshots/pc-shared.png
+        - .github/screenshots/pc-links.png
+      screenshot_mobile_files:
+        - .github/screenshots/mobile-files.png
+        - .github/screenshots/mobile-shared.png
+        - .github/screenshots/mobile-links.png
   private:
     enabled: true
     skip_if_version_exists: true
