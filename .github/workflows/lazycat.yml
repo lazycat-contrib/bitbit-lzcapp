@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the tested, pinned release to GitHub and both stores
+        description: Reconcile pinned release (pauses during review; push a new stable tag for a new version)
         type: boolean
         required: true
         default: false
@@ -85,13 +85,19 @@ jobs:
       - name: Require a release asset and both store results
         env:
           PENDING: ${{ needs.lazycat.outputs.official-review-pending }}
+          REVIEW_VERSION: ${{ needs.lazycat.outputs.official-review-version }}
           ASSET: ${{ needs.lazycat.outputs.download-url }}
           OFFICIAL: ${{ fromJSON(needs.lazycat.outputs.store-results || '{}').official.published || fromJSON(needs.lazycat.outputs.store-results || '{}').official.skipReason }}
           PRIVATE: ${{ fromJSON(needs.lazycat.outputs.store-results || '{}').private.published || fromJSON(needs.lazycat.outputs.store-results || '{}').private.skipReason }}
         run: |
           set -euo pipefail
-          if [[ "$PENDING" == true || -z "$ASSET" ]]; then
-            echo '::error::Publication paused or missing Release asset. Check the official review and the Release before retrying.'
+          if [[ "$PENDING" == true ]]; then
+            echo '::error::Official review pending. No new delivery confirmed. For a new version, update the package pins and push a new stable tag on main.'
+            printf 'Official review pending: `%s`. Do not resubmit the same version.\n' "$REVIEW_VERSION" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [[ -z "$ASSET" ]]; then
+            echo '::error::Missing Release asset. Check the Release before retrying.'
             exit 1
           fi
           for store in OFFICIAL PRIVATE; do

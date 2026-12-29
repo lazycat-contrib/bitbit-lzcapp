@@ -23,7 +23,7 @@ build:
 release:
   use_github_release_notes: false
   store_changelog_format: plain
-  changelog_template: '私屿网盘 {{.Version}}：新增头像、昵称、邮箱、验证器和邮件二次验证、SMTP 与「关于」页。部署向导可指定一个微服账号自动登录网盘管理员；升级后默认手动登录，成员可主动绑定。升级前请停服并备份全部应用数据。'
+  changelog_template: '私屿网盘 {{.Version}}：简化侧栏，个人设置、管理设置、语言和外观移至右上角头像菜单。点击问号查看三平台客户端下载与连接说明。新增组织共享挂载，个人连接默认仍为私有。升级前请停服并备份全部应用数据。'
 
 stores:
   official:

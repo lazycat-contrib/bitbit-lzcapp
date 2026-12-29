@@ -4,9 +4,9 @@
 
 用[私屿网盘](https://ca-x.github.io/bitbit-web/)把文件保存在自己的懒猫微服上。你可以在浏览器里写笔记、与成员共享文件，为分享链接设置有效期和领取次数，或发送阅后即焚的文本。
 
-[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [上游离线包、Docker 与 Linux 桌面客户端](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.1) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
+[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [上游离线包、Docker 与 Linux 桌面客户端](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.3) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
 
-LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.1.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
+LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.3.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
 
 ## 界面实拍
 
@@ -54,8 +54,8 @@ LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR �
 ### 个人设置、邮件与客户端
 
 - **头像 → 个人设置**：更换头像、昵称和邮箱，或启用验证器应用（TOTP）。启用二次验证后，请把一次性备用码离线保存。自动登录也要完成二次验证。
-- **设置 → 站点设置**：管理员可以配置 SMTP、发送测试邮件。邮箱验证依赖可用的邮件服务。专业版、旗舰版有对应授权时还能更换站点名称和登录页 Logo。
-- **头像 → 关于 → 如何下载客户端？**：查看当前版本和下载步骤。Linux 桌面客户端在上游离线包中，不在 LPK 中。客户端需能访问网盘 API，不能拿网页自动登录代替客户端登录。
+- **头像 → 管理设置 → 站点设置**：管理员可以配置 SMTP、发送测试邮件。邮箱验证依赖可用的邮件服务。专业版、旗舰版有对应授权时还能更换站点名称和登录页 Logo。
+- **右上角「?」或头像 → 关于 → 如何下载客户端？**：查看当前版本和下载步骤。Linux 桌面客户端在上游离线包中，不在 LPK 中。客户端需能访问网盘 API，不能拿网页自动登录代替客户端登录。
 
 ### Signing in with LazyCat
 
