@@ -4,9 +4,17 @@
 
 用[私屿网盘](https://ca-x.github.io/bitbit-web/)把文件保存在自己的懒猫微服上。你可以在浏览器里写笔记、与成员共享文件，为分享链接设置有效期和领取次数，或发送阅后即焚的文本。
 
-[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [上游离线包、Docker 与 Linux 桌面客户端](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.3) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
+[下载 LPK](https://github.com/lazycat-contrib/bitbit-lzcapp/releases/latest) · [Windows、macOS 与 Linux 客户端](https://ca-x.github.io/bitbit-web/#download) · [服务端离线包与 Docker](https://github.com/ca-x/bitbit-web/releases/tag/v0.1.5) · [查看构建与商店提交状态](https://github.com/lazycat-contrib/bitbit-lzcapp/actions/workflows/lazycat.yml)
 
-LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.3.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
+LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR 拉取。下载 `community.lazycat.app.bitbit-v0.1.5.lpk`，不要使用 GitHub 自动生成的源码压缩包。商店上架情况以各自的审核和搜索结果为准。
+
+## 0.1.5 更新
+
+- 文件列表滚动时保留列标题。退出预览后，键盘焦点回到刚打开的文件。手机横屏也能完整点击右上角的头像。
+- 批量上传时可以停止后续任务，已完成的文件保留。上传结果区分完成、失败和取消。
+- 改善深色模式下的文字对比度，减少动态效果时仍保留进度与结果提示。
+
+**升级前**请停服并备份数据库和整个应用数据目录，包括已有的 `security.key`、`device.key` 和 `license.json`。
 
 ## 界面实拍
 
@@ -55,7 +63,7 @@ LPK 包含完整的服务端镜像，安装时无需登录 GitHub 或从 GHCR �
 
 - **头像 → 个人设置**：更换头像、昵称和邮箱，或启用验证器应用（TOTP）。启用二次验证后，请把一次性备用码离线保存。自动登录也要完成二次验证。
 - **头像 → 管理设置 → 站点设置**：管理员可以配置 SMTP、发送测试邮件。邮箱验证依赖可用的邮件服务。专业版、旗舰版有对应授权时还能更换站点名称和登录页 Logo。
-- **右上角「?」或头像 → 关于 → 如何下载客户端？**：查看当前版本和下载步骤。Linux 桌面客户端在上游离线包中，不在 LPK 中。客户端需能访问网盘 API，不能拿网页自动登录代替客户端登录。
+- **右上角「?」或头像 → 关于 → 如何下载客户端？**：查看下载步骤，复制本站地址。在[官网下载中心](https://ca-x.github.io/bitbit-web/#download)选择操作系统和处理器架构，按 `SHA256SUMS` 核对压缩包。LPK 不含桌面客户端。连接前请确认客户端能访问网盘 API，微服网页自动登录不能代替客户端登录。
 
 ### Signing in with LazyCat
 

@@ -1,5 +1,5 @@
 package: community.lazycat.app.bitbit
-version: 0.1.3
+version: 0.1.5
 name: Bitbit
 description: Self-hosted drive with file sharing and expiring links.
 min_os_version: 1.6.0
