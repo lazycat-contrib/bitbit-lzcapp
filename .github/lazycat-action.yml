@@ -23,7 +23,7 @@ build:
 release:
   use_github_release_notes: false
   store_changelog_format: plain
-  changelog_template: '私屿网盘 {{.Version}}：文件列表滚动时保留列标题，关闭预览后焦点回到原文件。批量上传可以停止后续任务，结果区分完成、失败和取消。改善深色文字对比度，修复手机横屏头像被裁切。升级前请停服并备份全部应用数据。'
+  changelog_template: '私屿网盘 {{.Version}}：请先更新各台电脑的私屿客户端至 0.1.7 或更高版本，再停服、备份全部应用数据并升级。旧客户端将收到 HTTP 426。新增按账号保存的同步详情分页与默认传输方向，启用视频插件的站点还可保存播放倍速。多设备同时修改时提示重新载入，避免覆盖。'
 
 stores:
   official:

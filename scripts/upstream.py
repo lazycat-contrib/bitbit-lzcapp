@@ -12,8 +12,8 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.5'
-SHA256 = 'b956f2142550389242ad82ebf4d9ac7d2039ab05e2d4035f36dda94e0a0bd45f'
+VERSION = '0.1.7'
+SHA256 = 'ea4c70d2edc10cf707971f91068d8d3edbe194dbded7c910ba699f406bc2e1bc'
 BASE = f'bitbit-{VERSION}-linux-amd64'
 URL = f'https://github.com/ca-x/bitbit-web/releases/download/v{VERSION}/{BASE}.tar.gz'
 

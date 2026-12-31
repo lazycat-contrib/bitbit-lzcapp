@@ -40,8 +40,8 @@ def start(owner_uid=''):
     raise RuntimeError('Service not ready')
 
 
-def request(method, path, data=None, cookie='', expected=(200,), uid=None):
-    headers = {'Host': host, 'X-Bitbit': '1', 'Cookie': cookie}
+def request(method, path, data=None, cookie='', expected=(200,), uid=None, client='web'):
+    headers = {'Host': host, 'X-Bitbit': '1', 'Cookie': cookie, 'X-Bitbit-Client': client}
     if uid is not None:
         headers.update({'X-Bitbit-Gateway': gateway_key, 'X-Bitbit-Uid': uid,
                         'Sec-Fetch-Site': 'same-origin', 'Origin': 'https://' + host})
@@ -70,6 +70,16 @@ def request(method, path, data=None, cookie='', expected=(200,), uid=None):
         return body
     finally:
         conn.close()
+
+
+def check_workspaces(session):
+    catalog = json.loads(request('GET', 'plugins?target=desktop', cookie=session))
+    options = {'entry': 'options', 'scope': 'user', 'schema': 1}
+    expected = {'space.heiyu.bitbit.' + name: options if name != 'shared' else None
+                for name in ('sync', 'file', 'shared')}
+    if (catalog['version'] != 1 or len(catalog['items']) != len(expected)
+            or {item['id']: item.get('options') for item in catalog['items']} != expected):
+        raise SystemExit('Unexpected desktop plugin catalog or options')
 
 
 def check_identities(owner_uid, member, path, payload):
@@ -101,7 +111,10 @@ with tempfile.TemporaryDirectory() as tmp:
     run('docker', 'volume', 'create', volume)
     try:
         start()
-        owner = request('POST', 'login', {'user': 'admin', 'secret': admin})
+        credentials = {'user': 'admin', 'secret': admin}
+        request('POST', 'login', credentials, client='desktop/0.1.5', expected=(426,))
+        owner = request('POST', 'login', credentials)
+        check_workspaces(owner)
         member = {'user': 'member', 'secret': secrets.token_hex(32)}
         request('POST', 'users', member, owner)
         other = request('POST', 'login', member)
@@ -122,7 +135,7 @@ with tempfile.TemporaryDirectory() as tmp:
         start(owner_uid)
         check_identities(owner_uid, member, path, payload)
         print('LPK image OK: linux/amd64 10001:10001, heiyu.space, secure sessions, no implicit owner, '
-              'selected admin, opt-in member binding, switched UID isolation, '
+              'old client 426, 3 workspaces, 2 options, selected admin, opt-in member binding, switched UID isolation, '
               '262145 bytes identical after container replacement')
     finally:
         subprocess.run(['docker', 'rm', '-f', volume], stdout=subprocess.DEVNULL)
